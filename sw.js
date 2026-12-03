@@ -1,6 +1,7 @@
 // Service worker: deja la app disponible sin conexión y muestra las notificaciones.
-const VERSION = "nd-v2";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "manifest.webmanifest", "icons/icon-192.png"];
+const VERSION = "nd-v3";
+const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "manifest.webmanifest", "icons/icon-192.png",
+  "js/core.js", "js/kinds.js", "js/pet.js", "js/hoy.js", "js/mimos.js", "js/super.js", "js/gastos.js", "js/mas.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -45,10 +46,12 @@ self.addEventListener("push", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  const url = e.notification.data?.url || "./";
+  const tab = (url.split("#")[1] || "").trim();
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ("focus" in c) return c.focus();
-      return self.clients.openWindow(e.notification.data?.url || "./");
+      for (const c of list) if ("focus" in c) { if (tab) c.postMessage({ tab }); return c.focus(); }
+      return self.clients.openWindow(url);
     }),
   );
 });
