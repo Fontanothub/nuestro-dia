@@ -10,7 +10,7 @@ import { pat } from "./js/pet.js";
 
 const TABS = ["hoy", "mimos", "super", "gastos", "mas"];
 const RENDER = { hoy: renderHoy, mimos: renderMimos, super: renderSuper, gastos: renderGastos, mas: renderMas };
-const show = (id) => ["#vSetup", "#vAuth", "#vJoin", "#vMain"].forEach((v) => ($(v).hidden = v !== id));
+const show = (id) => { window.__ndBooted = true; $("#rescue").hidden = true; ["#vSetup", "#vAuth", "#vJoin", "#vMain"].forEach((v) => ($(v).hidden = v !== id)); };
 const setDate = () => ($("#date").textContent = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }));
 
 /* ---------- tema ---------- */
@@ -33,7 +33,8 @@ function render() {
   const sel = fid && "selectionStart" in f ? [f.selectionStart, f.selectionEnd] : null;
   const scroller = $(".nbody", panel)?.scrollTop;
 
-  RENDER[S.tab]();
+  try { RENDER[S.tab](); }
+  catch (e) { console.error(e); window.__ndErr?.push("render " + S.tab + ": " + e.message); panel.innerHTML = `<div class="panel"><h2>Esta sección falló</h2><p>${String(e.message).replace(/[<>&]/g, "")}</p><button class="btn" onclick="ndRepair()">Reparar y recargar</button></div>`; return; }
 
   for (const [id, s] of Object.entries(keep)) {
     const el = panel.querySelector("#" + CSS.escape(id)); if (!el) continue;
@@ -85,8 +86,13 @@ const LOAD = {
   stats: async () => { const r = await S.sb.rpc("pet_stats"); if (!r.error) S.petStats = r.data; return r; },
 };
 async function loadAll() {
-  const res = await Promise.all(Object.values(LOAD).map((f) => f()));
-  const err = res.find((r) => r.error); if (err) throw err.error;
+  const names = Object.keys(LOAD);
+  const res = await Promise.all(names.map((t) => LOAD[t]().catch((error) => ({ error }))));
+  const failed = names.filter((_, i) => res[i]?.error);
+  failed.forEach((t, i) => console.error("load", t, res[names.indexOf(t)].error));
+  // Sin lo básico no se puede mostrar nada; lo demás puede faltar y se reintenta luego.
+  if (failed.some((t) => ["profiles", "habits", "taps", "couples"].includes(t))) throw res[names.indexOf(failed[0])].error;
+  if (failed.length) toast("Algunas secciones no cargaron. Se reintentará solas.");
 }
 
 /* Recarga una tabla y avisa de lo nuevo que hizo la pareja. */

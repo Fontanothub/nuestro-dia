@@ -322,3 +322,4 @@ body:not(.in) .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
 @media (min-width:520px){.split{grid-template-columns:1fr 1fr}.mimogrid{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:380px){.cols.n2{grid-template-columns:1fr 1fr}.tapbtn{font-size:1rem;padding:12px 8px}.petbody{width:88px;height:88px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.rescue{border:2px solid var(--bad)}

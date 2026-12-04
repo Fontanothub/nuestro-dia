@@ -18,6 +18,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
+<script>
+  // Si la app no abre en 8 s, muestra el error y un botón para repararla (borra la copia guardada, no los datos).
+  window.__ndErr = [];
+  addEventListener("error", function (e) { __ndErr.push((e.message || "error") + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "")); });
+  addEventListener("unhandledrejection", function (e) { var r = e.reason; __ndErr.push("promesa: " + (r && (r.message || r)) ); });
+  function ndRepair() {
+    var b = document.getElementById("rescueBtn"); if (b) { b.disabled = true; b.textContent = "Reparando…"; }
+    var jobs = [];
+    try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+    try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+    Promise.all(jobs).catch(function () {}).then(function () { location.replace(location.pathname + "?r=" + Date.now()); });
+  }
+  setTimeout(function () {
+    if (window.__ndBooted) return;
+    var r = document.getElementById("rescue"); if (!r) return;
+    document.getElementById("rescueMsg").textContent = __ndErr.length ? __ndErr.slice(0, 3).join(" · ") : "Tardó demasiado en abrir.";
+    r.hidden = false;
+  }, 8000);
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -27,6 +46,13 @@
       <h1>Nuestro día</h1>
     </div>
   </header>
+
+  <section id="rescue" class="panel rescue" hidden>
+    <h2>La app no pudo abrir</h2>
+    <p>Esto lo arregla casi siempre. Tus datos no se borran.</p>
+    <button class="btn" id="rescueBtn" type="button" onclick="ndRepair()">Reparar y recargar</button>
+    <small class="muted">Detalle: <span id="rescueMsg"></span></small>
+  </section>
 
   <div id="status" class="status">Cargando…</div>
 

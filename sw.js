@@ -1,10 +1,11 @@
 // Service worker: deja la app disponible sin conexión y muestra las notificaciones.
-const VERSION = "nd-v3";
+const VERSION = "nd-v4";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "manifest.webmanifest", "icons/icon-192.png",
   "js/core.js", "js/kinds.js", "js/pet.js", "js/hoy.js", "js/mimos.js", "js/super.js", "js/gastos.js", "js/mas.js"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Si algún archivo no se puede guardar, igual se instala (antes se quedaba con la versión vieja).
+  e.waitUntil(caches.open(VERSION).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -25,7 +26,7 @@ self.addEventListener("fetch", (e) => {
         caches.open(VERSION).then((c) => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match("index.html"))),
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match("index.html") || caches.match("./")).then((r) => r || Response.error())),
   );
 });
 
