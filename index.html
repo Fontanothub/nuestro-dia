@@ -16,7 +16,8 @@
 <meta name="apple-mobile-web-app-title" content="Nuestro Día">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;500;600;700&display=swap">
+<!-- Fuentes sin bloquear: si Google tarda, la app abre igual con la letra del sistema. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css">
 <script>
   // Si la app no abre en 8 s, muestra el error y un botón para repararla (borra la copia guardada, no los datos).
@@ -109,6 +110,7 @@
   <button data-tab="mas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>Más</button>
 </nav>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script defer src="vendor/supabase.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

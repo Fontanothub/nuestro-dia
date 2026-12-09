@@ -1,4 +1,3 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
 import { CONFIG } from "./config.js";
 import { S, $, $$, dayKey, today, daysAgo, partner, nameOf, toast, LS, applyColors, hooks } from "./js/core.js";
 import { renderHoy, actions as hoyActions, bindHoy, partnerCounts, showNudge } from "./js/hoy.js";
@@ -7,6 +6,8 @@ import { renderSuper, actions as superActions, bindSuper, pendingCount } from ".
 import { renderGastos, actions as gastosActions, bindGastos } from "./js/gastos.js";
 import { renderMas, actions as masActions, bindMas, refreshSub } from "./js/mas.js";
 import { pat } from "./js/pet.js";
+// supabase-js va dentro del repo (vendor/), así la app no depende de otro servidor para abrir.
+const { createClient } = window.supabase;
 
 const TABS = ["hoy", "mimos", "super", "gastos", "mas"];
 const RENDER = { hoy: renderHoy, mimos: renderMimos, super: renderSuper, gastos: renderGastos, mas: renderMas };

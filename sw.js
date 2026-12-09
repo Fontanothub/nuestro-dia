@@ -1,7 +1,7 @@
 // Service worker: deja la app disponible sin conexión y muestra las notificaciones.
-const VERSION = "nd-v4";
+const VERSION = "nd-v5";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "manifest.webmanifest", "icons/icon-192.png",
-  "js/core.js", "js/kinds.js", "js/pet.js", "js/hoy.js", "js/mimos.js", "js/super.js", "js/gastos.js", "js/mas.js"];
+  "vendor/supabase.js", "js/core.js", "js/kinds.js", "js/pet.js", "js/hoy.js", "js/mimos.js", "js/super.js", "js/gastos.js", "js/mas.js"];
 
 self.addEventListener("install", (e) => {
   // Si algún archivo no se puede guardar, igual se instala (antes se quedaba con la versión vieja).
@@ -15,19 +15,30 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-// Archivos propios: red primero (para recibir actualizaciones), caché si no hay conexión.
+// Archivos propios: red primero (para recibir actualizaciones), pero si la red tarda más de 3 s
+// se usa la copia guardada (antes, con mala señal, la app se quedaba en blanco esperando).
+const fromCache = (req) => caches.match(req, { ignoreSearch: true })
+  .then((r) => r || (req.mode === "navigate" ? caches.match("index.html").then((x) => x || caches.match("./")) : undefined));
+
+// Cuando la red ya demostró ser lenta, los demás archivos salen directo de la copia por unos segundos.
+let slowUntil = 0;
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match("index.html") || caches.match("./")).then((r) => r || Response.error())),
-  );
+  const net = fetch(e.request).then((res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
+    return res;
+  });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(new Promise((resolve) => {
+    let done = false;
+    const finish = (r) => { if (!done && r) { done = true; resolve(r); } };
+    // Si pasan 3 s, usa la copia guardada (si existe); la red sigue y actualiza la copia para la próxima.
+    const t = setTimeout(() => { slowUntil = Date.now() + 15000; fromCache(e.request).then(finish); }, Date.now() < slowUntil ? 0 : 3000);
+    net.then((r) => { clearTimeout(t); finish(r); })
+      .catch(() => { clearTimeout(t); fromCache(e.request).then((r) => finish(r || Response.error())); });
+  }));
 });
 
 self.addEventListener("push", (e) => {
